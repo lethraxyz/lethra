@@ -6,13 +6,13 @@ import { pageMeta } from "@/lib/seo";
 export const metadata = pageMeta({
   path: "/token",
   title: `${BRAND.symbol} | Lethra`,
-  description: `${BRAND.symbol} is Lethra's community token on ${CHAIN.name}. Not launched yet; nothing on the site needs it.`,
+  description: `${BRAND.symbol} is Lethra's token on ${CHAIN.name}. Not launched yet; nothing on the site needs it.`,
 });
 
 export default function TokenPage() {
   return (
     <>
-      <PageHead comment={`// token · ${BRAND.symbol}`} title={`${BRAND.symbol},`} tail="the community token." lead={`${TOKEN.isLive ? "Live" : "Not launched yet"} on ${CHAIN.name} (gas ETH). Every feature of Lethra works without it.`} />
+      <PageHead comment={`// token · ${BRAND.symbol}`} title={`${BRAND.symbol},`} tail="the project token." lead={`${TOKEN.isLive ? "Live" : "Not launched yet"} on ${CHAIN.name} (gas ETH). Every feature of Lethra works without it.`} />
       <div className="wrap grid gap-8 pb-24 lg:grid-cols-2">
         <section className="panel grid content-start gap-4">
           <p className="cm m-0">// the only address</p>

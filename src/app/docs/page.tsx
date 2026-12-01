@@ -114,7 +114,7 @@ export default function DocsPage() {
           </section>
           <section id="coin">
             <h2 className="h3">The coin</h2>
-            <p>$LETHRA is a community token, not launched yet. Nothing on this site needs it. Its planned feature, credits for reports that compare the visibility of many order scenarios at once, is a Concept and is not built. See <Link className="ulink" href="/token">the token page</Link>.</p>
+            <p>$LETHRA is the project's token, not launched yet. Nothing on this site needs it. Its planned feature, credits for reports that compare the visibility of many order scenarios at once, is a Concept and is not built. See <Link className="ulink" href="/token">the token page</Link>.</p>
           </section>
         </article>
       </div>

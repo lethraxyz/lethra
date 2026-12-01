@@ -98,7 +98,7 @@ The site offers to add it when you connect.
 
 ## Token
 
-$LETHRA is the community token of Lethra on Robinhood Chain. Contract address: announced on https://lethra.xyz at launch. It has no promised value. Its planned feature, credits for multi-scenario visibility reports, is not built; every check on the site works without it.
+$LETHRA is the Lethra token on Robinhood Chain. Contract address: announced on https://lethra.xyz at launch. It has no promised value. Its planned feature, credits for multi-scenario visibility reports, is not built; every check on the site works without it.
 
 ## Deploy your own
 
