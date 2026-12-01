@@ -3,6 +3,7 @@ import { BRAND, CHAIN, hasGithub } from "@/config/brand";
 import { CaBox } from "@/components/site/CaCopy";
 import { BlockChip } from "@/components/site/BlockChip";
 import { BackToTop } from "@/components/site/BackToTop";
+import { Mark } from "@/components/site/Mark";
 
 /* The reference's footer: the huge mono wordmark, a one-line description, "// label" columns, a mono bottom bar. */
 const COLS = [
@@ -42,8 +43,11 @@ export function SiteFooter() {
     <footer className="ftr" data-testid="footer">
       <div className="wrap">
         <div className="flex flex-wrap items-end justify-between gap-8">
-          <div className="big" aria-hidden="true">
-            <span className="b">/</span>lethra<span className="b">/</span>
+          <div className="big flex items-center gap-[0.18em]" aria-hidden="true">
+            <Mark className="ftr-mark" />
+            <span>
+              <span className="b">/</span>lethra<span className="b">/</span>
+            </span>
           </div>
           <div className="max-w-[360px] text-right max-md:text-left">
             <p className="body m-0 text-[15px]">

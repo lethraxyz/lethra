@@ -1,6 +1,7 @@
 import { BRAND, CHAIN, TOKEN, buyUrl } from "@/config/brand";
 import { CaBox } from "@/components/site/CaCopy";
 import { PageHead } from "@/components/site/PageHead";
+import { TokenLogo } from "@/components/site/Mark";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({
@@ -15,6 +16,13 @@ export default function TokenPage() {
       <PageHead comment={`// token · ${BRAND.symbol}`} title={`${BRAND.symbol},`} tail="the project token." lead={`${TOKEN.isLive ? "Live" : "Not launched yet"} on ${CHAIN.name} (gas ETH). Every feature of Lethra works without it.`} />
       <div className="wrap grid gap-8 pb-24 lg:grid-cols-2">
         <section className="panel grid content-start gap-4">
+          <div className="flex items-center gap-4" data-testid="token-logo">
+            <TokenLogo size={72} />
+            <div className="grid gap-1">
+              <span className="text-[20px] font-medium">{BRAND.name}</span>
+              <span className="cm sm">{BRAND.symbol} · {CHAIN.name}</span>
+            </div>
+          </div>
           <p className="cm m-0">// the only address</p>
           <CaBox testid="token-ca" />
           <p className="body m-0 text-[15px]">

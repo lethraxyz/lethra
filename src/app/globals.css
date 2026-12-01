@@ -1073,6 +1073,10 @@
     line-height: 0.9;
     letter-spacing: -0.05em;
   }
+  .ftr .big .ftr-mark {
+    width: 0.82em;
+    height: 0.82em;
+  }
   .ftr .big .b {
     color: var(--dim);
     font-weight: 400;

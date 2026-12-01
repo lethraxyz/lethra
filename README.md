@@ -24,7 +24,7 @@ This repository is the working code behind https://lethra.xyz.
 | `src/lib/` | `desk/` (slices, Merkle tree, terms hash, orders, tickets, visibility), `swap/` (calldata and log decoding, visibility, real fixtures), `perps/`, `server/` (chain and API readers), the RPC relay and rate limits. |
 | `contracts/` | `LethraSealedDesk.sol`, `LethraSliceMath.sol` and the Foundry tests (unit, hostile tokens, fuzz, invariants, fork). |
 | `scripts/` | `verify-deployment` and the contract artifact builder. |
-| `public/` | Placeholder brand images and wallet logos. |
+| `public/` | Brand images (the project mark, token logo and X header) and wallet logos. |
 
 ## Run the tests
 
