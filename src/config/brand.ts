@@ -8,9 +8,9 @@ const CA: string = "TBA";
 /**
  * True once the domain points at this deployment. While false, the production *.vercel.app host is served as is (kept
  * out of search with noindex) instead of redirecting to a domain that does not serve the site.
- * 1 Dec 2026 (DoH): lethra.xyz has Cloudflare name servers but no A record yet.
+ * 2 Dec 2026: lethra.xyz serves this deployment on Vercel, so it is true.
  */
-export const DOMAIN_LIVE = false;
+export const DOMAIN_LIVE = true;
 
 export const isAddress = (v: string): v is `0x${string}` => /^0x[0-9a-fA-F]{40}$/.test(v);
 
@@ -21,8 +21,8 @@ const SLUG = "lethra";
 /** Shown upper case everywhere. The only place the ticker is written. */
 const TICKER = "LETHRA";
 const DOMAIN = "lethra.xyz";
-/** X account of the project. The order gave no handle yet ("https://x.com/"), so every X link and meta stays hidden. */
-const X_HANDLE = "";
+/** X account of the project. */
+const X_HANDLE = "lethraxyz";
 
 export const BRAND = {
   name: NAME,
