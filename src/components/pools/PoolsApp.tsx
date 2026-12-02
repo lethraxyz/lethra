@@ -7,6 +7,7 @@ import { CHAIN, explorerTx, shortAddress } from "@/config/brand";
 import { ROUTERS } from "@/config/dex";
 import { rpcBatchLoose } from "@/lib/client";
 import { decodeSwap } from "@/lib/swap/decode";
+import { tokenLabel } from "@/lib/swap/symbol";
 import { swapFacts, swapReport } from "@/lib/swap/visibility";
 import { jsonish, type SwapSummary, type SwapView, type TokenMeta } from "@/lib/swap/types";
 import { useJson } from "@/lib/useJson";
@@ -63,9 +64,9 @@ export function PoolsApp() {
   }, [params, recent.data, view, busy, open]);
 
   return (
-    <div className="wrap grid gap-10 pb-24">
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <section className="ed" aria-label="Decoded swap">
+    <div className="wrap grid grid-cols-1 gap-10 pb-24">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <section className="ed min-w-0" aria-label="Decoded swap">
           <div className="bar">
             <span className="tab" aria-selected="true">
               <i />
@@ -93,7 +94,7 @@ export function PoolsApp() {
             {view ? <SwapDetail v={view} /> : !err ? <p className="cm mt-6">// reading the newest swap on {CHAIN.name}…</p> : null}
           </div>
         </section>
-        <aside className="ed self-start" aria-label="Latest swaps">
+        <aside className="ed min-w-0 self-start" aria-label="Latest swaps">
           <div className="bar">
             <span className="tab" aria-selected="true">
               <i />
@@ -139,8 +140,8 @@ function SwapDetail({ v }: { v: SwapView }) {
   const f = useMemo(() => swapFacts(v), [v]);
   const [stage, setStage] = useState(2);
   return (
-    <div className="mt-8 grid gap-8" data-testid="swap-detail">
-      <ol className="lines rounded-[8px] border border-[var(--line)]">
+    <div className="mt-8 grid min-w-0 grid-cols-1 gap-8" data-testid="swap-detail">
+      <ol className="lines min-w-0 rounded-[8px] border border-[var(--line)]">
         <li><span className="cm">// result · block {v.block.toLocaleString("en-US")}{v.time ? ` · ${new Date(v.time * 1000).toISOString().slice(0, 19).replace("T", " ")} UTC` : ""} · {v.status}</span></li>
         <li><span className="h3">{f.direction}</span></li>
         <li><span><span className="mono text-[var(--faint)]">#</span> {f.router}, <span className="mono text-[14px]">{f.fn}</span></span></li>
@@ -156,7 +157,7 @@ function SwapDetail({ v }: { v: SwapView }) {
           </dl>
         </li>
       </ol>
-      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_260px]">
+      <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_260px]">
         <VisTable report={report} initial={2} testid="swap-vis" />
         <div>
           <p className="cm mb-3">// when each field becomes public</p>
@@ -220,14 +221,14 @@ function CalldataCheck() {
     try {
       const r = await rpcBatchLoose(addrs.flatMap((a) => [{ method: "eth_call", params: [{ to: a, data: "0x95d89b41" }, "latest"] }, { method: "eth_call", params: [{ to: a, data: "0x313ce567" }, "latest"] }]));
       addrs.forEach((a, i) => {
-        let symbol = "?";
+        let symbol = "";
         try {
           symbol = decodeAbiParameters([{ type: "string" }], r[2 * i] as Hex)[0] as string;
         } catch {
-          symbol = shortAddress(a);
+          symbol = "";
         }
         const dd = r[2 * i + 1];
-        tokens[a] = { symbol: symbol.slice(0, 16), decimals: typeof dd === "string" && dd.length > 2 ? Number(BigInt(dd)) : null };
+        tokens[a] = { symbol: tokenLabel(a, symbol), decimals: typeof dd === "string" && dd.length > 2 ? Number(BigInt(dd)) : null };
       });
     } catch {
       // symbols stay unknown
@@ -244,7 +245,7 @@ function CalldataCheck() {
       <p className="m-0">
         <span className="text-[var(--faint)]">$</span> check-calldata <span className="cm">// decoded in this browser; nothing is sent</span>
       </p>
-      <div className="mt-4 grid gap-x-6 gap-y-3 md:grid-cols-[230px_minmax(0,1fr)]">
+      <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-[230px_minmax(0,1fr)]">
         <label htmlFor="cd-to"><span className="flare">?</span> router</label>
         <select id="cd-to" className="inp" value={to} onChange={(e) => setTo(e.target.value)}>
           {Object.entries(ROUTERS).map(([a, r]) => (

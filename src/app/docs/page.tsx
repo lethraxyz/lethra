@@ -28,7 +28,7 @@ export default function DocsPage() {
   return (
     <>
       <PageHead comment="// docs · how it works, in full" title="Exactly what is private," tail="and what is not." lead="Lethra runs on a public chain, so it is worth being exact. Everything below is what the code and the contract do today." />
-      <div className="wrap grid gap-12 pb-24 lg:grid-cols-[220px_minmax(0,1fr)]">
+      <div className="wrap grid grid-cols-1 gap-12 pb-24 lg:grid-cols-[220px_minmax(0,1fr)]">
         <nav aria-label="On this page" className="cm self-start lg:sticky lg:top-24">
           {TOC.map(([id, t], i) => (
             <a key={id} href={`#${id}`} className="block py-1 hover:text-[var(--ink)]">

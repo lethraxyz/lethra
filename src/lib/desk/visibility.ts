@@ -52,7 +52,9 @@ export function deskReport(o: SealedOrder, filled: bigint, owner?: string): VisR
   const sideOnChain = sideHidden
     ? hidden("Both tokens are covered, so the side does not show")
     : shown(`${o.side === SIDE_SELL ? "Sell" : "Buy"}: only ${o.side === SIDE_SELL ? b.symbol : q.symbol} is covered`);
-  const sizeBound = o.side === SIDE_SELL ? `At most ${amt(bCover)} (the base cover)` : `At most what ${qAmt(qCover)} buys at the limit`;
+  // Lower-case only the leading words: token symbols keep their case ("0.6 WETH", not "0.6 weth").
+  const boundTail = o.side === SIDE_SELL ? `most ${amt(bCover)} (the base cover)` : `most what ${qAmt(qCover)} buys at the limit`;
+  const sizeBound = `At ${boundTail}`;
 
   const base: VisRow[] = [
     { field: "Side", cells: [you(sideWord), hidden(), hidden()] },
@@ -128,7 +130,7 @@ export function deskReport(o: SealedOrder, filled: bigint, owner?: string): VisR
       cells: [
         you(amt(size)),
         hidden(`A counterparty knows only the slices it was given`),
-        filledNow >= size && touchedTotal === size ? shown(`${amt(size)} (every slice was touched)`) : hidden(`At least ${amt(touchedTotal)}; ${sizeBound.toLowerCase()}`),
+        filledNow >= size && touchedTotal === size ? shown(`${amt(size)} (every slice was touched)`) : hidden(`At least ${amt(touchedTotal)}; at ${boundTail}`),
       ],
     },
     {

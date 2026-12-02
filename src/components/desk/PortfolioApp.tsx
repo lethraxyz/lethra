@@ -34,14 +34,14 @@ export function PortfolioApp() {
   const asTaker = d && addr ? d.fills.filter((f) => f.taker === addr) : [];
   const onMine = d && addr ? d.fills.filter((f) => mine.some((o) => o.id === f.id)) : [];
   return (
-    <div className="wrap grid gap-8 pb-24">
+    <div className="wrap grid grid-cols-1 gap-8 pb-24">
       {!addr ? (
         <div className="panel flex flex-wrap items-center justify-between gap-4">
           <p className="body m-0">Connect a wallet to read its balances and its orders and fills on the desk. The sealed orders kept in this browser are listed below either way.</p>
           <button type="button" className="btn sm" onClick={open}>Connect</button>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-4" data-rows>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-4" data-rows>
           <div className="panel"><p className="cm m-0">// wallet</p><p className="mono mt-2 text-[15px]">{shortAddress(addr, 8, 6)}</p></div>
           <div className="panel"><p className="cm m-0">// ETH (gas)</p><p className="h3 mt-2">{wallet.balance ? rawText(BigInt(wallet.balance), 18, 5) : "…"}</p></div>
           <div className="panel"><p className="cm m-0">// {DEFAULT_PAIR.base.symbol}</p><p className="h3 mt-2">{bal.base === null ? "…" : rawText(bal.base, DEFAULT_PAIR.base.decimals, 5)}</p></div>
@@ -59,7 +59,7 @@ export function PortfolioApp() {
           ) : !d ? (
             <p className="cm m-0">// {desk.error ?? "reading the desk…"}</p>
           ) : (
-            <div className="grid gap-6">
+            <div className="grid grid-cols-1 gap-6">
               <p className="body m-0">{mine.length} order(s) owned, {onMine.length} fill(s) on them, {asTaker.length} fill(s) made as a counterparty.</p>
               {[...mine.map((o) => ({ k: `o${o.id}`, t: `order #${o.id}: cover ${rawText(o.baseCover, d.tokens[o.base]?.decimals ?? 18, 5)} ${d.tokens[o.base]?.symbol} + ${rawText(o.quoteCover, d.tokens[o.quote]?.decimals ?? 6, 4)} ${d.tokens[o.quote]?.symbol}, ${o.fills} fill(s), ${o.open ? "open" : "closed"}`, tx: o.postTx })),
                 ...asTaker.map((f) => ({ k: `f${f.tx}${f.fillNo}`, t: `you filled ${rawText(f.amount, 18, 6)} at ${priceToHuman(BigInt(f.price), 6, 4)} on order #${f.id}`, tx: f.tx }))].map((r) => (

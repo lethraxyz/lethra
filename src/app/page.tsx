@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BRAND, CHAIN } from "@/config/brand";
+import { deskLive } from "@/config/contracts";
 import { BlockChip } from "@/components/site/BlockChip";
 import { HeroArt } from "@/components/home/HeroArt";
 import { Sources } from "@/components/home/Sources";
@@ -19,7 +20,7 @@ const DESKS = [
   { href: "/perps", Fig: FigBook, fig: "open book", cat: "// perps", t: "Venue visibility", d: "What the perp venue's public API says about real orders.", tag: "live" },
   { href: "/pools", Fig: FigVessels, fig: "two pools", cat: "// pools", t: "Swap visibility", d: "Any swap decoded: size and limit, public from broadcast.", tag: "live" },
   { href: "/portfolio", Fig: FigFolder, fig: "folder", cat: "// portfolio", t: "Your orders", d: "On-chain fills next to the terms only your browser holds.", tag: "wallet" },
-  { href: "/proof", Fig: FigLens, fig: "lens", cat: "// proof", t: "Receipts", d: "Every fill checkable against the root its owner posted.", tag: "contract" },
+  { href: "/proof", Fig: FigLens, fig: "lens", cat: "// proof", t: "Receipts", d: "Any fill can be checked against the root its owner posted.", tag: "contract" },
   { href: "/reserves", Fig: FigScale, fig: "balance", cat: "// reserves", t: "Held vs owed", d: "Each figure read from the chain, with the call it came from.", tag: "contract" },
   { href: "/docs#travel", Fig: FigLeaves, fig: "eight leaves", cat: "// fact", t: "Eight leaves, always", d: "Real slices are padded, so the count never shows.", tag: "rule" },
   { href: "/docs#powers", Fig: FigKey, fig: "no master key", cat: "// fact", t: "No admin key", d: "No owner, fee, pause or upgrade. Only you can cancel.", tag: "rule" },
@@ -34,7 +35,7 @@ export default function Home() {
         <div className="wrap grid min-h-[calc(100svh-var(--nav))] items-center gap-10 py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)]">
           <div className="relative z-10">
             <p className="cm m-0 flex flex-wrap items-center gap-3" data-reveal>
-              <span className="dot ping" /> live on {CHAIN.name} <BlockChip />
+              <span className="dot ping" /> reading {CHAIN.name} · desk contract {deskLive() ? "deployed" : "not deployed yet"} <BlockChip />
             </p>
             <h1 className="h1 mt-7" data-reveal style={{ ["--delay" as string]: 80 }}>
               Who sees your order, <em>and when?</em>

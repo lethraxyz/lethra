@@ -1,5 +1,6 @@
 import { CONTRACT_NAME, CONTRACTS, deskLive } from "@/config/contracts";
 import { explorerAddress } from "@/config/brand";
+import { DeskActivity } from "@/components/desk/DeskActivity";
 
 /** States plainly whether the desk contract exists yet, and what that means on this page. */
 export function DeskNotice({ what }: { what: string }) {
@@ -7,10 +8,11 @@ export function DeskNotice({ what }: { what: string }) {
     return (
       <p className="note good" data-testid="desk-live">
         {CONTRACT_NAME} is live at{" "}
-        <a className="ulink mono text-[13px]" href={`${explorerAddress(CONTRACTS.desk)}?tab=logs`} target="_blank" rel="noreferrer">
+        <a className="ulink mono text-[13px] break-all" href={`${explorerAddress(CONTRACTS.desk)}?tab=logs`} target="_blank" rel="noreferrer">
           {CONTRACTS.desk}
         </a>
         .
+        <DeskActivity />
       </p>
     );
   return (

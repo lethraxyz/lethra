@@ -1,6 +1,7 @@
 import { shortAddress } from "@/config/brand";
 import { rawText } from "@/lib/format";
 import { recipientWord } from "@/lib/swap/decode";
+import { tokenLabel } from "@/lib/swap/symbol";
 import type { SwapView } from "@/lib/swap/types";
 import { hidden, shown, type VisReport, type VisRow, type Seen } from "@/lib/vis";
 
@@ -23,7 +24,7 @@ export type SwapFacts = {
   price: string | null;
 };
 
-const sym = (v: SwapView, a: string) => v.tokens[a.toLowerCase()]?.symbol ?? shortAddress(a);
+const sym = (v: SwapView, a: string) => tokenLabel(a, v.tokens[a.toLowerCase()]?.symbol);
 const dec = (v: SwapView, a: string) => v.tokens[a.toLowerCase()]?.decimals ?? null;
 /** Universal Router's CONTRACT_BALANCE marker (1 << 255): "whatever the router holds at this step". */
 const CONTRACT_BALANCE = (1n << 255n).toString();
@@ -38,8 +39,8 @@ export function swapFacts(v: SwapView): SwapFacts {
   const tokenIn = first?.path[0];
   const tokenOut = last?.path[last.path.length - 1];
   const nativeIn = Boolean(first?.nativeIn) || BigInt(v.value) > 0n;
-  const inSym = tokenIn ? (nativeIn && BigInt(v.value) > 0n ? "ETH" : sym(v, tokenIn)) : "?";
-  const outSym = tokenOut ? (last?.nativeOut ? "ETH" : sym(v, tokenOut)) : "?";
+  const inSym = tokenIn ? (nativeIn && BigInt(v.value) > 0n ? "ETH" : sym(v, tokenIn)) : "unknown token";
+  const outSym = tokenOut ? (last?.nativeOut ? "ETH" : sym(v, tokenOut)) : "unknown token";
   const direction = first ? `${inSym} → ${outSym}${d.legs.length > 1 || (first.path.length > 2) ? ` (${Math.max(d.legs.length, first.path.length - 1)} hops)` : ""}` : "Not decoded";
 
   let amountIn = "—";

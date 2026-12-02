@@ -5,6 +5,7 @@ import { DESK_ABI, ERC20_ABI } from "@/lib/abi";
 import { logReader, memo, multicall, rpc } from "@/lib/server/chainread";
 import { scanBack } from "@/lib/logscan";
 import { tokenMeta } from "@/lib/server/swaps";
+import { tokenLabel } from "@/lib/swap/symbol";
 import type { DeskCancel, DeskFill, DeskOrder, DeskView, Reserve } from "@/lib/desk/types";
 
 /* Reads LethraSealedDesk: every event since deployment (whole history, gaps reported), each order's live state, and the reserves. */
@@ -88,7 +89,7 @@ export const deskView = memo<DeskView>(12_000, async () => {
     const openCover = orders.filter((o) => o.open).reduce((s, o) => s + (o.base === t ? BigInt(o.baseCover) : 0n) + (o.quote === t ? BigInt(o.quoteCover) : 0n), 0n);
     const held = r[2 * i];
     const esc = r[2 * i + 1];
-    return { token: t, symbol: meta[t]?.symbol ?? "?", decimals: meta[t]?.decimals ?? null, held: held ? BigInt(held).toString() : null, escrowed: esc ? BigInt(esc).toString() : null, openCover: openCover.toString() };
+    return { token: t, symbol: tokenLabel(t, meta[t]?.symbol), decimals: meta[t]?.decimals ?? null, held: held ? BigInt(held).toString() : null, escrowed: esc ? BigInt(esc).toString() : null, openCover: openCover.toString() };
   });
   return {
     deployed: true,

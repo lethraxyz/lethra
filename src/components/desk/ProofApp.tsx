@@ -18,8 +18,8 @@ export function ProofApp() {
   const desk = useJson<DeskView>(deskLive() ? "/api/desk" : null, 30_000);
   const d = desk.data && desk.data.deployed ? desk.data : null;
   return (
-    <div className="wrap grid gap-8 pb-24">
-      <div className="grid gap-4 md:grid-cols-4" data-rows>
+    <div className="wrap grid grid-cols-1 gap-8 pb-24">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-4" data-rows>
         {[
           ["orders posted", d ? d.orderCount : null],
           ["fills", d ? d.fills.length : null],
@@ -59,18 +59,24 @@ export function ProofApp() {
               })}
             </tbody>
           </table>
-          {d && d.fills.length === 0 ? <p className="body p-5">No fill yet.</p> : null}
+          {d && d.fills.length === 0 ? (
+            <p className="body p-5" data-testid="proof-none">
+              {d.orderCount === 0
+                ? `No fill yet: no order has been posted on the desk since its deploy block ${d.deployBlock.toLocaleString("en-US")}. Fills appear here as they happen.`
+                : "No fill yet. Fills appear here as they happen."}
+            </p>
+          ) : null}
         </div>
       </section>
       <section className="panel">
         <p className="cm m-0">// check a fill yourself, without asking anyone</p>
-        <ol className="mt-3 grid gap-2 pl-5 text-[15px] text-[var(--muted)]">
+        <ol className="mt-3 grid grid-cols-1 gap-2 pl-5 text-[15px] text-[var(--muted)]">
           <li>Open the desk&apos;s event list on the explorer: {deskLive() ? <a className="ulink" href={`${explorerAddress(CONTRACTS.desk)}?tab=logs`} target="_blank" rel="noreferrer">{shortAddress(CONTRACTS.desk)} logs ↗</a> : "(not deployed yet)"}.</li>
           <li>A Filled event names the order id, the counterparty, the slice leaf, the amount, the price and the quote moved. Its transaction&apos;s input carries the slice and its Merkle proof.</li>
           <li>Hash the slice (leaf = keccak256(0x00 ‖ keccak256(abi.encode(side, amount, price, taker, salt)))) and fold the proof with sorted pairs (0x01 ‖ a ‖ b): you reach the root stored in the Posted event. The contract refused the fill otherwise.</li>
         </ol>
       </section>
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <OpenTerms />
         <CheckTicket />
       </div>
@@ -102,7 +108,7 @@ function OpenTerms() {
   return (
     <section className="ed" aria-label="Open your order terms">
       <div className="bar"><span className="tab" aria-selected="true"><i /><span className="nm">open terms</span> in this browser</span></div>
-      <div className="grid gap-3 p-5">
+      <div className="grid grid-cols-1 gap-3 p-5">
         <p className="body m-0 text-[15px]">Paste an order JSON copied from Spot. The check runs here; the only network read is getOrder(id), which is public anyway.</p>
         <textarea className="inp" rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder='{"v":1,…}' spellCheck={false} data-testid="terms-input" />
         <button type="button" className="btn sm w-fit" onClick={run} data-testid="terms-run">Check it</button>
@@ -131,7 +137,7 @@ function CheckTicket() {
   return (
     <section className="ed" aria-label="Check a slice ticket">
       <div className="bar"><span className="tab" aria-selected="true"><i /><span className="nm">check ticket</span> in this browser</span></div>
-      <div className="grid gap-3 p-5">
+      <div className="grid grid-cols-1 gap-3 p-5">
         <p className="body m-0 text-[15px]">Paste a slice ticket link. The leaf and the proof are checked against the order&apos;s root read from the chain.</p>
         <input className="inp" value={text} onChange={(e) => setText(e.target.value)} placeholder="https://…/spot?ticket=…" spellCheck={false} />
         <button type="button" className="btn sm w-fit" onClick={run}>Check it</button>

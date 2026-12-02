@@ -35,7 +35,7 @@ export function DeskBook() {
         ) : d.orders.length === 0 ? (
           <p className="body m-0">The desk is live and holds no orders yet.</p>
         ) : (
-          <div className="grid gap-8">
+          <div className="grid grid-cols-1 gap-8">
             <div className="scroll-x">
               <table className="tbl">
                 <thead>

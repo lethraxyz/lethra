@@ -521,6 +521,11 @@
     gap: 0;
     padding: 3px 20px 3px 0;
   }
+  /* Long hashes, addresses and symbols wrap inside the line instead of widening it (no sideways scroll on phones). */
+  .lines > li > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
   .lines > li::before {
     content: counter(ln);
     font-family: var(--font-mono);
@@ -1072,6 +1077,12 @@
     font-size: clamp(64px, 11vw, 150px);
     line-height: 0.9;
     letter-spacing: -0.05em;
+  }
+  /* The wordmark at its 64px floor is ~326px wide: on the narrowest phones it would widen the page. */
+  @media (max-width: 380px) {
+    .ftr .big {
+      font-size: 56px;
+    }
   }
   .ftr .big .ftr-mark {
     width: 0.82em;

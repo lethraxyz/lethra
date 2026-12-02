@@ -14,7 +14,7 @@ export default function TokenPage() {
   return (
     <>
       <PageHead comment={`// token · ${BRAND.symbol}`} title={`${BRAND.symbol},`} tail="the project token." lead={`${TOKEN.isLive ? "Live" : "Not launched yet"} on ${CHAIN.name} (gas ETH). Every feature of Lethra works without it.`} />
-      <div className="wrap grid gap-8 pb-24 lg:grid-cols-2">
+      <div className="wrap grid grid-cols-1 gap-8 pb-24 lg:grid-cols-2">
         <section className="panel grid content-start gap-4">
           <div className="flex items-center gap-4" data-testid="token-logo">
             <TokenLogo size={72} />

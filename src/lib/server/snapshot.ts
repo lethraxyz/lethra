@@ -1,12 +1,14 @@
 import "server-only";
 import { decodeFunctionResult, encodeFunctionData } from "viem";
-import { ETH_USD_FEED, USDG } from "@/config/dex";
+import { ETH_USD_FEED, USDG, WETH_USDG_V2_PAIR } from "@/config/dex";
+import { pairPrice, type PoolPrice } from "@/lib/desk/preset";
 import { CONTRACTS, deskLive } from "@/config/contracts";
 import { FEED_ABI } from "@/lib/abi";
 import { rpcBatch } from "@/lib/server/chainread";
 
 /* Light live facts for every page: head block and its time, average block time over the last 100,000 blocks, gas price,
- * base fee of the last 24 blocks (eth_feeHistory), Chainlink ETH/USD, USDG supply and code, and whether the sealed desk has code. */
+ * base fee of the last 24 blocks (eth_feeHistory), Chainlink ETH/USD, the WETH/USDG V2 pair price, USDG supply and code, and whether
+ * the sealed desk has code. */
 
 export type ChainSnapshot = {
   block: number | null;
@@ -15,6 +17,8 @@ export type ChainSnapshot = {
   gasPriceWei: string | null;
   baseFees: { block: number; wei: string }[];
   ethUsd: { price: number; updatedAt: number; feed: string } | null;
+  /** USDG per WETH from the Uniswap V2 pair's reserves at `block`. */
+  wethUsdg: PoolPrice | null;
   deskCode: boolean | null;
   usdg: { address: string; hasCode: boolean; supply: string | null } | null;
   readAt: number;
@@ -34,6 +38,7 @@ export async function readSnapshot(): Promise<ChainSnapshot> {
     { method: "eth_call", params: [{ to: USDG.address, data: "0x18160ddd" }, "latest"] },
     { method: "eth_feeHistory", params: ["0x18", "latest", []] },
     { method: "eth_getCode", params: [deskLive() ? CONTRACTS.desk : USDG.address, "latest"] },
+    { method: "eth_call", params: [{ to: WETH_USDG_V2_PAIR.address, data: "0x0902f1ac" }, "latest"] },
   ];
   const r = await rpcBatch<unknown>(calls).catch(() => calls.map(() => null));
   const time = blk?.timestamp ? Number(BigInt(blk.timestamp)) : null;
@@ -61,6 +66,7 @@ export async function readSnapshot(): Promise<ChainSnapshot> {
     gasPriceWei: typeof r[0] === "string" ? BigInt(r[0]).toString() : null,
     baseFees,
     ethUsd,
+    wethUsdg: pairPrice(r[7], n),
     usdg: { address: USDG.address, hasCode: has(r[3]), supply: has(r[4]) ? BigInt(r[4] as string).toString() : null },
     deskCode: deskLive() ? has(r[6]) : null,
     readAt: Date.now(),

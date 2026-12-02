@@ -4,7 +4,8 @@ import { pad as padHex, type Hex } from "viem";
 import { cutSizes, layersOf, leafOf, nodeOf, padLeafOf, priceFromHuman, priceToHuman, proofOf, quoteFor, rootOf, termsHash, TERMS_TAG, verify, ZERO_ADDRESS } from "./slices";
 import { buildOrder, checkOrder, decodeTicket, encodeTicket, sliceOf, ticketFor, parseHuman } from "./order";
 import { deskReport, planFills } from "./visibility";
-import { reasonsOf, REASONS } from "./reasons";
+import { reasonsOf, REASONS, splitPostCheck } from "./reasons";
+import { pairPrice, presetLimit } from "./preset";
 import { USDG, WETH } from "@/config/dex";
 import { readFileSync } from "node:fs";
 
@@ -127,8 +128,39 @@ test("visibility: before signing nobody else sees anything; fills reveal touched
   const filled = rep.stages[3];
   assert.equal(filled.rows.filter((x) => x.field.startsWith("Slice touched")).length, 1);
   assert.equal(filled.rows.find((x) => x.field === "Remaining")!.cells[2].shown, false);
+  // Token symbols keep their case inside the lower-cased bound ("at most 3.3 WETH", never "weth").
+  const bound = filled.rows.find((x) => x.field === "Total size")!.cells[2].text;
+  assert.match(bound, /; at most [\d.]+ WETH \(the base cover\)$/);
   assert.equal(filled.rows.find((x) => x.field === "Side")!.cells[2].shown, true);
   assert.equal(planFills(o, BigInt(o.size)).length, 3);
   const full = deskReport(o, BigInt(o.size)).stages[3];
   assert.equal(full.rows.find((x) => x.field === "Total size")!.cells[2].shown, true);
+});
+
+test("checkPost split: order refusals always show, wallet refusals only for a real address", () => {
+  const bits = (1n << 18n) | (1n << 19n) | (1n << 20n); // bad expiry + owner funds + owner allowance
+  const anon = splitPostCheck(bits, false);
+  assert.deepEqual(anon.order.map((r) => r.name), ["R_BAD_EXPIRY"]);
+  assert.deepEqual(anon.wallet, []);
+  const real = splitPostCheck(bits, true);
+  assert.deepEqual(real.wallet.map((r) => r.name), ["R_OWNER_FUNDS", "R_OWNER_ALLOWANCE"]);
+  assert.deepEqual(splitPostCheck(0n, true), { order: [], wallet: [] });
+});
+
+test("preset limit: pool reserves first, then the ETH/USD feed, else empty and said so", () => {
+  // Reserves read on chain 2 Dec 2026: 95.605 WETH (token0) and 160,617.01 USDG (token1).
+  const raw = "0x" + "0000000000000000000000000000000000000000000000052ec99540d82e188f" + "00000000000000000000000000000000000000000000000000000025658520d5" + "000000000000000000000000000000000000000000000000000000006b1021e0";
+  const p = pairPrice(raw, 128_000_000)!;
+  assert.ok(p.price > 1679.99 && p.price < 1680.01, String(p.price));
+  const fromPool = presetLimit({ wethUsdg: p, ethUsd: { price: 9999 } });
+  assert.equal(fromPool.source, "pool");
+  assert.equal(fromPool.limit, "1680");
+  assert.match(fromPool.text, /Uniswap V2 WETH\/USDG pool: 1,680\.00 USDG per WETH at block 128,000,000/);
+  const fromFeed = presetLimit({ wethUsdg: null, ethUsd: { price: 1679.27 } });
+  assert.deepEqual([fromFeed.source, fromFeed.limit], ["feed", "1679"]);
+  assert.match(fromFeed.text, /Chainlink ETH\/USD/);
+  const none = presetLimit(null);
+  assert.deepEqual([none.source, none.limit], ["none", ""]);
+  assert.equal(pairPrice("0x", 1), null);
+  assert.equal(pairPrice("0x" + "0".repeat(192), 1), null);
 });

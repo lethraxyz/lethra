@@ -31,7 +31,7 @@ export function PerpsApp() {
   const accounts = new Set(orders.map((o) => o.owner)).size;
 
   return (
-    <div className="wrap grid gap-8 pb-24">
+    <div className="wrap grid grid-cols-1 gap-8 pb-24">
       <div className="flex min-w-0 flex-wrap items-end gap-4">
         <label className="fld w-full max-w-[520px] min-w-0">
           <span>// market (sorted by trades today)</span>
@@ -51,7 +51,7 @@ export function PerpsApp() {
       </div>
 
       {b ? (
-        <div className="grid gap-4 md:grid-cols-3" data-rows>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3" data-rows>
           <div className="panel">
             <p className="cm m-0">// resting orders shown</p>
             <p className="h3 mt-2">{orders.length}</p>
@@ -70,7 +70,7 @@ export function PerpsApp() {
         </div>
       ) : null}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <section className="ed" aria-label="Order book as published">
           <div className="bar">
             <span className="tab" aria-selected="true"><i /><span className="nm">{b?.market.symbol ?? "…"}</span> orders.json</span>

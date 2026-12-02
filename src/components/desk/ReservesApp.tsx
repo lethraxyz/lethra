@@ -11,7 +11,7 @@ export function ReservesApp() {
   const desk = useJson<DeskView>(deskLive() ? "/api/desk" : null, 30_000);
   const d = desk.data && desk.data.deployed ? desk.data : null;
   return (
-    <div className="wrap grid gap-8 pb-24">
+    <div className="wrap grid grid-cols-1 gap-8 pb-24">
       {!deskLive() ? (
         <p className="note warn">The desk is not deployed yet, so it holds nothing and owes nothing. Once it is, this page reads it each time it opens.</p>
       ) : !d ? (

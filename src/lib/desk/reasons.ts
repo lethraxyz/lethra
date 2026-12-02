@@ -31,3 +31,18 @@ export function reasonsOf(bits: bigint) {
 }
 
 export const reasonText = (bits: bigint) => reasonsOf(bits).map((r) => r.text).join("; ");
+
+/** Refusals of checkPost() that depend on the posting wallet (its balance and its approval of the cover). */
+export const WALLET_POST_REASONS = new Set(["R_OWNER_FUNDS", "R_OWNER_ALLOWANCE"]);
+
+/**
+ * Splits a checkPost() result into what is wrong with the order itself and what is wrong with the wallet. Without a real
+ * address (the call used the zero address) the wallet part says nothing and is dropped.
+ */
+export function splitPostCheck(bits: bigint, forRealAddress: boolean) {
+  const all = reasonsOf(bits);
+  return {
+    order: all.filter((r) => !WALLET_POST_REASONS.has(r.name)),
+    wallet: forRealAddress ? all.filter((r) => WALLET_POST_REASONS.has(r.name)) : [],
+  };
+}

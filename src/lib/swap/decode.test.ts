@@ -8,6 +8,7 @@ import { swapFacts, swapReport } from "./visibility";
 import { TOPICS, WETH, USDG } from "@/config/dex";
 import type { SwapView } from "./types";
 import { jsonish } from "./types";
+import { tokenLabel } from "./symbol";
 
 /* Real Robinhood Chain swaps captured on 1 Dec 2026 (src/lib/swap/fixtures/swaps-1dec.json): calldata + receipt logs. */
 type Fx = { hash: string; from: string; to: string; value: string; input: Hex; blockNumber: string; logs: { address: string; topics: string[]; data: string; logIndex: string }[] };
@@ -98,10 +99,22 @@ test("every fixture has a pool swap event and a sender flow; the report shows th
     };
     const f = swapFacts(view);
     assert.notEqual(f.direction, "Not decoded", t.hash);
+    // No symbols were read for this view: unknown tokens show as a short address, never as "?".
+    assert.ok(!/(^|\s)\?(\s|$)/.test(f.direction), `${t.hash}: ${f.direction}`);
     const r = swapReport(view);
     const before = r.stages[0].rows.find((x) => x.field === "Your limit (minimum out)")!;
     const after = r.stages[2].rows.find((x) => x.field === "Your limit (minimum out)")!;
     assert.equal(before.cells[2].shown, false);
     assert.equal(after.cells[2].shown, true);
   }
+});
+
+test("token label: the symbol when readable, otherwise a short address (never a bare ?)", () => {
+  const a = "0x5FC5360D0400A0FD4F2AF552ADD042D716F1D168";
+  assert.equal(tokenLabel(a, "USDG"), "USDG");
+  assert.equal(tokenLabel(a, "?"), "0x5fc5…d168");
+  assert.equal(tokenLabel(a, ""), "0x5fc5…d168");
+  assert.equal(tokenLabel(a, null), "0x5fc5…d168");
+  assert.equal(tokenLabel(a, "\u0000\u0001"), "0x5fc5…d168");
+  assert.equal(tokenLabel(a, "A_VERY_LONG_SYMBOL_NAME_HERE"), "A_VERY_LONG_SYMB");
 });

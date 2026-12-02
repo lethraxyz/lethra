@@ -2,6 +2,7 @@ import "server-only";
 import { decodeAbiParameters, hexToString, type Hex } from "viem";
 import { ROUTERS, TOPICS } from "@/config/dex";
 import { decodeSwap } from "@/lib/swap/decode";
+import { tokenLabel } from "@/lib/swap/symbol";
 import { flowsOf, poolSwaps, wethUnwrapped } from "@/lib/swap/logs";
 import { jsonish, type SwapSummary, type SwapView, type TokenMeta } from "@/lib/swap/types";
 import { memo, rpc, rpcBatch } from "@/lib/server/chainread";
@@ -17,16 +18,16 @@ const tokenMetaOne = memo<TokenMeta>(6 * 3600_000, async (addr) => {
     { method: "eth_call", params: [{ to: addr, data: "0x95d89b41", gas: "0x30d40" }, "latest"] },
     { method: "eth_call", params: [{ to: addr, data: "0x313ce567", gas: "0x30d40" }, "latest"] },
   ]);
-  let symbol = "?";
+  let symbol = "";
   const s = r[0];
   if (typeof s === "string" && s.length > 2) {
     try {
       symbol = s.length === 66 ? hexToString(s as Hex, { size: 32 }).replace(/\0+$/, "") : (decodeAbiParameters([{ type: "string" }], s as Hex)[0] as string);
     } catch {
-      symbol = "?";
+      symbol = "";
     }
   }
-  symbol = symbol.replace(/[^\x20-\x7e]/g, "").slice(0, 16) || "?";
+  symbol = tokenLabel(addr, symbol);
   const d = r[1];
   const decimals = typeof d === "string" && d.length > 2 ? Number(BigInt(d)) : null;
   return { symbol, decimals: decimals !== null && decimals <= 77 ? decimals : null };
@@ -40,7 +41,7 @@ export async function tokenMeta(addresses: string[]): Promise<Record<string, Tok
         out[a] = { symbol: "ETH", decimals: 18 };
         return;
       }
-      out[a] = await tokenMetaOne(a).catch(() => ({ symbol: "?", decimals: null }));
+      out[a] = await tokenMetaOne(a).catch(() => ({ symbol: tokenLabel(a, null), decimals: null }));
     }),
   );
   return out;
@@ -119,6 +120,6 @@ export const recentSwaps = memo<{ head: number; from: number; swaps: SwapSummary
     });
   }
   const meta = await tokenMeta(swaps.flatMap((s) => s.path));
-  for (const s of swaps) s.symbols = s.path.map((a) => meta[a]?.symbol ?? "?");
+  for (const s of swaps) s.symbols = s.path.map((a) => tokenLabel(a, meta[a]?.symbol));
   return { head, from, swaps, scannedTx, readAt: Date.now() };
 });

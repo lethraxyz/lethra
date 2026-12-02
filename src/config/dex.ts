@@ -14,6 +14,12 @@ export const USDG: TokenRef = { address: "0x5fc5360d0400a0fd4f2af552add042d716f1
 /** The default pair of the sealed desk: base WETH, quote USDG. The contract itself accepts any ERC-20 pair. */
 export const DEFAULT_PAIR = { base: WETH, quote: USDG } as const;
 
+/**
+ * Uniswap V2 WETH/USDG pair: factory getPair(WETH, USDG) returns it; token0() = WETH, token1() = USDG. Checked on chain
+ * 2 Dec 2026 (reserves ≈ 95.6 WETH / 160,617 USDG). The Spot form takes its preset limit from this pair's reserves.
+ */
+export const WETH_USDG_V2_PAIR = { address: "0x8803c117ccae7b5146297876c2a25df135141c4d", token0: WETH.address, token1: USDG.address } as const;
+
 /** Uniswap V2 factory (13,859 bytes of code; V2 router factory() returns it). */
 export const UNISWAP_V2_FACTORY = "0x8bceaa40b9acdfaedf85adf4ff01f5ad6517937f";
 /** Uniswap V3 factory (24,535 bytes; SwapRouter02 factory() returns it). */

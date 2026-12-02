@@ -9,7 +9,7 @@ import { DEFAULT_PAIR } from "@/config/dex";
 import { buildOrder, decodeTicket, encodeTicket, sliceOf, ticketFor, type SealedOrder, type Ticket } from "@/lib/desk/order";
 import { leafOf, priceToHuman, quoteFor, SIDE_BUY, SIDE_SELL, type Side } from "@/lib/desk/slices";
 import { deskReport } from "@/lib/desk/visibility";
-import { reasonsOf } from "@/lib/desk/reasons";
+import { reasonsOf, splitPostCheck } from "@/lib/desk/reasons";
 import { allowanceOf, approveData, cancelData, checkCancel, checkFill, checkPost, DESK, fillData, getOrder, postData, postedId, type OnchainOrder } from "@/lib/desk/client";
 import { removeOrder, upsertOrder } from "@/lib/desk/store";
 import { explain, waitForReceipt } from "@/lib/client";
@@ -20,6 +20,10 @@ import { VisTable, WhenGrid } from "@/components/vis/VisTable";
 import { useOrders } from "@/components/desk/useOrders";
 import { DeskBook } from "@/components/desk/DeskBook";
 import { useCopy } from "@/components/site/CaCopy";
+import { useJson } from "@/lib/useJson";
+import { presetLimit, type PoolPrice } from "@/lib/desk/preset";
+
+type ChainPrice = { wethUsdg?: PoolPrice | null; ethUsd?: { price: number } | null };
 
 const rnd32 = () => crypto.getRandomValues(new Uint8Array(32));
 const rnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
@@ -43,9 +47,9 @@ export function SpotApp() {
   const [sel, setSel] = useState<string | null>(null);
   const current = orders.find((o) => o.root === sel) ?? orders[0] ?? null;
   return (
-    <div className="wrap grid gap-10 pb-24">
+    <div className="wrap grid grid-cols-1 gap-10 pb-24">
       {ticketRaw ? <TicketFill raw={ticketRaw} /> : null}
-      <div className="grid gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
         <Composer onBuilt={(o) => setSel(o.root)} />
         <section className="ed min-w-0" aria-label="Your sealed orders">
           <div className="bar" role="tablist">
@@ -72,7 +76,12 @@ export function SpotApp() {
 function Composer({ onBuilt }: { onBuilt: (o: SealedOrder) => void }) {
   const [side, setSide] = useState<Side>(SIDE_SELL);
   const [size, setSize] = useState("0.5");
-  const [limit, setLimit] = useState("3200");
+  // The preset limit follows the live WETH/USDG price (src/lib/desk/preset.ts) until the visitor types their own.
+  const chain = useJson<ChainPrice>("/api/chain", 120_000);
+  const preset = useMemo(() => (chain.data || chain.error ? presetLimit(chain.data) : null), [chain.data, chain.error]);
+  const [typed, setTyped] = useState<string | null>(null);
+  const limit = typed ?? preset?.limit ?? "";
+  const setLimit = (v: string) => setTyped(v);
   const [slices, setSlices] = useState(3);
   const [pad, setPad] = useState(20);
   const [decoy, setDecoy] = useState("25");
@@ -97,9 +106,9 @@ function Composer({ onBuilt }: { onBuilt: (o: SealedOrder) => void }) {
   };
   const decoyToken = side === SIDE_SELL ? quote : base;
   return (
-    <section className="ed self-start" aria-label="Seal an order">
+    <section className="ed min-w-0 self-start" aria-label="Seal an order">
       <div className="bar"><span className="tab" aria-selected="true"><i /><span className="nm">new order</span> seal.ts</span></div>
-      <div className="grid gap-4 p-5 md:p-6">
+      <div className="grid grid-cols-1 gap-4 p-5 md:p-6">
         <div className="flex items-center justify-between gap-3">
           <span className="cm">// pair</span>
           <span className="mono text-[14px]">{base.symbol} / {quote.symbol}</span>
@@ -110,8 +119,9 @@ function Composer({ onBuilt }: { onBuilt: (o: SealedOrder) => void }) {
         </div>
         <div className="grid grid-cols-2 gap-3">
           <label className="fld"><span>// size ({base.symbol})</span><input className="inp" value={size} onChange={(e) => setSize(e.target.value)} inputMode="decimal" data-testid="size" /></label>
-          <label className="fld"><span>// limit ({quote.symbol} per {base.symbol})</span><input className="inp" value={limit} onChange={(e) => setLimit(e.target.value)} inputMode="decimal" data-testid="limit" /></label>
+          <label className="fld"><span>// limit ({quote.symbol} per {base.symbol})</span><input className="inp" value={limit} onChange={(e) => setLimit(e.target.value)} inputMode="decimal" placeholder={preset ? "" : "reading the pool…"} data-testid="limit" /></label>
         </div>
+        {preset && typed === null ? <p className="cm sm m-0" data-testid="limit-source">// {preset.text}</p> : null}
         <label className="fld">
           <span>// slices: {slices} real, padded to 8 leaves</span>
           <input type="range" min={1} max={8} value={slices} onChange={(e) => setSlices(Number(e.target.value))} data-testid="slices" />
@@ -144,7 +154,7 @@ function OrderPanel({ o }: { o: SealedOrder }) {
   const unit = 10n ** BigInt(o.base.decimals);
   const exportJson = useCopy(JSON.stringify(o));
   return (
-    <div className="grid gap-8" data-testid="order-panel">
+    <div className="grid grid-cols-1 gap-8" data-testid="order-panel">
       <ol className="lines rounded-[8px] border border-[var(--line)]">
         <li><span className="cm">// {o.id ? `order #${o.id} on chain` : "sealed in this browser, not posted"} · expires {new Date(o.expiry * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC</span></li>
         <li><span className="h3">{o.side === SIDE_SELL ? "Sell" : "Buy"} {rawText(o.size, o.base.decimals, 6)} {o.base.symbol} <em>at {o.side === SIDE_SELL ? "least" : "most"} {priceToHuman(BigInt(o.limit), o.quote.decimals, 4)} {o.quote.symbol}</em></span></li>
@@ -174,7 +184,7 @@ function OrderPanel({ o }: { o: SealedOrder }) {
           </span>
         </div>
         <input className="mt-3" type="range" min={0} max={1000} value={k} onChange={(e) => setK(Number(e.target.value))} aria-label="Filled share" data-testid="fill-slider" />
-        <div className="mt-6 grid gap-8 xl:grid-cols-[minmax(0,1fr)_240px]">
+        <div className="mt-6 grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_240px]">
           <VisTable report={report} initial={3} testid="desk-vis" />
           <div>
             <p className="cm mb-3">// when each field becomes public</p>
@@ -186,11 +196,14 @@ function OrderPanel({ o }: { o: SealedOrder }) {
 
       <PostActions o={o} />
 
-      <div className="flex flex-wrap gap-3">
-        <button type="button" className="btn sm ghost" onClick={exportJson.copy}>{exportJson.copied ? "Copied" : "Copy the order JSON (keep it: it is the only copy)"}</button>
-        {!o.id ? (
-          <button type="button" className="btn sm ghost" onClick={() => removeOrder(o.root)}>Delete this draft</button>
-        ) : null}
+      <div className="grid grid-cols-1 gap-2">
+        <div className="flex flex-wrap gap-3">
+          <button type="button" className="btn sm ghost" onClick={exportJson.copy}>{exportJson.copied ? "Copied" : "Copy the order JSON"}</button>
+          {!o.id ? (
+            <button type="button" className="btn sm ghost" onClick={() => removeOrder(o.root)}>Delete this draft</button>
+          ) : null}
+        </div>
+        <p className="cm sm m-0">// keep the order JSON: it is the only copy of your slices and salts</p>
       </div>
     </div>
   );
@@ -207,16 +220,31 @@ function PostActions({ o }: { o: SealedOrder }) {
   const live = deskLive();
   const addr = wallet.address;
 
+  // Read-only pre-check (eth_call of checkPost, nothing is sent): for the connected wallet, or an address typed here, or,
+  // with neither, the zero address so the order's own checks still show before Connect.
+  const [probe, setProbe] = useState("");
+  const typedAddr = /^0x[0-9a-fA-F]{40}$/.test(probe.trim()) ? probe.trim() : null;
+  const who = addr ?? typedAddr;
+  const [checkErr, setCheckErr] = useState(false);
   useEffect(() => {
-    if (!live || !addr || o.id) return;
+    if (!live || o.id) return;
     let dead = false;
-    checkPost(addr, o)
-      .then((v) => !dead && setBits(v))
-      .catch(() => !dead && setBits(null));
+    checkPost(who ?? "0x0000000000000000000000000000000000000000", o)
+      .then((v) => {
+        if (dead) return;
+        setBits(v);
+        setCheckErr(false);
+      })
+      .catch(() => {
+        if (dead) return;
+        setBits(null);
+        setCheckErr(true);
+      });
     return () => {
       dead = true;
     };
-  }, [live, addr, o, busy]);
+  }, [live, who, o, busy]);
+  const split = bits === null ? null : splitPostCheck(bits, Boolean(who));
   useEffect(() => {
     if (!live || !o.id) return;
     getOrder(o.id).then(setOnchain).catch(() => setOnchain(null));
@@ -265,24 +293,64 @@ function PostActions({ o }: { o: SealedOrder }) {
   };
 
   return (
-    <div className="grid gap-5">
-      <details className="panel" open={!live}>
+    <div className="grid grid-cols-1 gap-5">
+      <details className="panel" open data-testid="post-precheck">
         <summary className="cursor-pointer">
-          <span className="cm">// dry run: the exact post() call ({(data.length - 2) / 2} bytes), no wallet needed</span>
+          <span className="cm">// before you post: the exact call and what the desk would say about it</span>
         </summary>
-        <dl className="kv mt-4">
-          <dt>to</dt><dd>{live ? CONTRACTS.desk : "LethraSealedDesk (not deployed yet)"}</dd>
-          <dt>function</dt><dd>post(base, quote, baseCover, quoteCover, root, termsHash, expiry)</dd>
-          <dt>base</dt><dd>{o.base.address} ({o.base.symbol})</dd>
-          <dt>quote</dt><dd>{o.quote.address} ({o.quote.symbol})</dd>
-          <dt>baseCover</dt><dd>{o.baseCover}</dd>
-          <dt>quoteCover</dt><dd>{o.quoteCover}</dd>
-          <dt>root</dt><dd>{o.root}</dd>
-          <dt>termsHash</dt><dd>{o.termsHash}</dd>
-          <dt>expiry</dt><dd>{o.expiry}</dd>
-        </dl>
-        <pre className="code mt-4" data-testid="dry-run">{data}</pre>
-        <p className="cm sm mt-3">// no side, size, limit or slice is in it. Before the wallet opens, the site runs checkPost() and estimates gas; approvals for the cover come first.</p>
+        <p className="body mt-4 mb-0 text-[15px]" data-testid="post-sentence">
+          Your wallet will be asked to sign one call: <code>post()</code> (selector <code>{data.slice(0, 10)}</code>) to{" "}
+          {live ? <>LethraSealedDesk <code>{shortAddress(CONTRACTS.desk)}</code></> : "LethraSealedDesk (not deployed yet)"}, with {(data.length - 2) / 2} bytes of calldata
+          that carry no side, size, limit or slice.
+        </p>
+        {live && !o.id ? (
+          <div className="mt-4 grid grid-cols-1 gap-2" data-testid="post-check">
+            <p className="cm sm m-0">
+              // checkPost() read from the chain with eth_call, for {who ? shortAddress(who) : "no wallet yet"}; nothing is signed or sent
+            </p>
+            {checkErr ? (
+              <p className="cm sm m-0">// the chain could not be read just now; the check runs again when you connect</p>
+            ) : !split ? (
+              <p className="cm sm m-0">// reading…</p>
+            ) : (
+              <>
+                <p className={`cm sm m-0 ${split.order.length === 0 ? "flare" : ""}`} data-testid="post-check-order">
+                  // the order itself (tokens, cover, root, expiry): {split.order.length === 0 ? "passes" : split.order.map((x) => x.text).join("; ")}
+                </p>
+                <p className={`cm sm m-0 ${who && split.wallet.length === 0 ? "flare" : ""}`} data-testid="post-check-wallet">
+                  // the wallet (balance and approval of the cover):{" "}
+                  {!who
+                    ? "connect, or type an address below, to check it"
+                    : split.wallet.length === 0
+                      ? "passes"
+                      : split.wallet.map((x) => (x.name === "R_OWNER_ALLOWANCE" ? `${x.text} (the post button sends the approval first)` : x.text)).join("; ")}
+                </p>
+              </>
+            )}
+            {!addr ? (
+              <label className="fld max-w-[460px]">
+                <span>// check another address (optional, read only)</span>
+                <input className="inp" value={probe} onChange={(e) => setProbe(e.target.value)} placeholder="0x…" spellCheck={false} data-testid="post-check-address" />
+              </label>
+            ) : null}
+          </div>
+        ) : null}
+        <details className="mt-4" open>
+          <summary className="cursor-pointer"><span className="cm sm">// the decoded arguments and the raw calldata</span></summary>
+          <dl className="kv mt-4">
+            <dt>to</dt><dd>{live ? CONTRACTS.desk : "LethraSealedDesk (not deployed yet)"}</dd>
+            <dt>function</dt><dd>post(base, quote, baseCover, quoteCover, root, termsHash, expiry)</dd>
+            <dt>base</dt><dd>{o.base.address} ({o.base.symbol})</dd>
+            <dt>quote</dt><dd>{o.quote.address} ({o.quote.symbol})</dd>
+            <dt>baseCover</dt><dd>{o.baseCover}</dd>
+            <dt>quoteCover</dt><dd>{o.quoteCover}</dd>
+            <dt>root</dt><dd>{o.root}</dd>
+            <dt>termsHash</dt><dd>{o.termsHash}</dd>
+            <dt>expiry</dt><dd>{o.expiry}</dd>
+          </dl>
+          <pre className="code mt-4" data-testid="dry-run">{data}</pre>
+        </details>
+        <p className="cm sm mt-3 mb-0">// approvals for the cover come first; before the wallet opens, the site runs checkPost() again and estimates gas.</p>
       </details>
 
       {!live ? null : !o.id ? (
@@ -294,14 +362,10 @@ function PostActions({ o }: { o: SealedOrder }) {
           ) : (
             <button type="button" className="btn" onClick={post} disabled={busy} data-testid="post">{busy ? "Working…" : "Approve the cover and post"}</button>
           )}
-          {bits !== null ? (
-            <span className={`cm sm ${bits === 0n ? "flare" : ""}`} data-testid="post-check">
-              // checkPost: {bits === 0n ? "would go through" : reasonsOf(bits).map((x) => x.text).join("; ")}
-            </span>
-          ) : null}
+
         </div>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <p className="body m-0">
             Order #{o.id} {onchain ? (onchain.open ? "is open" : "is closed") : ""}.{" "}
             {o.postTx ? <a className="ulink" href={explorerTx(o.postTx)} target="_blank" rel="noreferrer">post transaction ↗</a> : null}
@@ -410,7 +474,7 @@ function TicketFill({ raw }: { raw: string }) {
   return (
     <section className="ed" aria-label="Fill a slice" data-testid="ticket-panel">
       <div className="bar"><span className="tab" aria-selected="true"><i /><span className="nm">slice ticket</span> order #{t.id}</span></div>
-      <div className="grid gap-4 p-5 md:p-7">
+      <div className="grid grid-cols-1 gap-4 p-5 md:p-7">
         <p className="h3 m-0">
           {sell ? "Buy" : "Sell"} up to {rawText(t.slice.amount, base.decimals, 6)} {base.symbol} <em>at {priceToHuman(BigInt(t.slice.price), quote.decimals, 4)} {quote.symbol}</em>
         </p>
