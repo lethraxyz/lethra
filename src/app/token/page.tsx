@@ -29,7 +29,7 @@ export default function TokenPage() {
             {TOKEN.isLive ? "This is the only contract address of the token. Any other address is not it." : "The address is published here at launch. Until then, any address claiming to be it is not it."} We never send a first DM.
           </p>
           {TOKEN.isLive ? (
-            <a className="btn w-fit" href={buyUrl()} target="_blank" rel="noreferrer">Open on the launchpad</a>
+            <a className="btn w-fit" href={buyUrl()} target="_blank" rel="noreferrer">Open on Pons</a>
           ) : (
             <span className="tag w-fit">launchpad TBA</span>
           )}
