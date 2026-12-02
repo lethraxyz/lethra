@@ -1,10 +1,6 @@
 import { BRAND, isAddress } from "@/config/brand";
 import { CONTRACTS } from "@/config/contracts";
 import { ETH_USD_FEED, USDG, WETH } from "@/config/dex";
-import artifacts from "@/lib/contracts/artifacts.json";
-
-/** The desk's creation code: the only contract creation the relay estimates (the owner's /deploy page). */
-const DESK_CREATION = artifacts.contracts.LethraSealedDesk.creation.toLowerCase();
 
 /*
  * Rules for the JSON-RPC relay, kept apart from the route so they can be tested. Every request is priced in units; each network
@@ -119,11 +115,6 @@ export function checkBatch(calls: Call[], targets = readTargets()): { units: num
     if (c.method === "eth_call" || c.method === "eth_estimateGas") {
       if (params.length > 2) return { error: "State overrides are not relayed." };
       const tx = params[0] as { to?: unknown; gas?: unknown; data?: unknown; value?: unknown } | undefined;
-      const creation = c.method === "eth_estimateGas" && tx && typeof tx === "object" && tx.to === undefined && typeof tx.data === "string" && tx.data.toLowerCase() === DESK_CREATION && Object.keys(tx).every((k) => k === "from" || k === "data");
-      if (creation) {
-        units += 2;
-        continue;
-      }
       if (!tx || typeof tx !== "object" || typeof tx.to !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(tx.to)) return { error: `${c.method} needs a target address.` };
       const to = tx.to.toLowerCase();
       const known = targets.has(to);

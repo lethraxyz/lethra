@@ -109,3 +109,13 @@ test("USDG and the Chainlink ETH/USD feed are readable through the relay, with a
   assert.ok("units" in checkBatch([call("0x78f3556b67e17df817d51ef5a990cdaf09e8d3a9", "0xfeaf968c")]));
   assert.ok("error" in checkBatch([call(STRANGER, "0xfeaf968c")]));
 });
+
+test("the live desk is a known target and contract creation is no longer estimated", async () => {
+  const { CONTRACTS, deskLive } = await import("@/config/contracts");
+  const artifacts = (await import("@/lib/contracts/artifacts.json")).default;
+  assert.equal(deskLive(), true);
+  assert.ok(CONTRACTS.block > 0 && /^0x[0-9a-f]{64}$/.test(CONTRACTS.tx));
+  assert.ok(readTargets().has(CONTRACTS.desk.toLowerCase()));
+  const creation = artifacts.contracts.LethraSealedDesk.creation;
+  assert.ok("error" in checkBatch([{ method: "eth_estimateGas", params: [{ from: STRANGER, data: creation }] }]));
+});

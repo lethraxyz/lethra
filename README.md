@@ -10,7 +10,7 @@ This repository is the working code behind https://lethra.xyz.
 
 - **Swap visibility runs on live data.** `/pools` opens on the newest swap sent to a known router on Robinhood Chain, decodes its calldata and receipt logs, and lays out the three viewpoints. Any transaction hash works, and calldata you are about to sign can be decoded in the browser without sending anything.
 - **The perp venue view reads a public API.** `/perps` reads the Robinhood Chain perp venue's public endpoints (no key) on the server and shows what they publish about real orders and trades: account numbers, full and remaining sizes, positions before a trade. Lethra does not trade perps.
-- **The sealed desk is a contract that is written and tested but not deployed yet.** `LethraSealedDesk` holds each order's cover in escrow; only the order's owner can take it back, and a fill always pays the owner at the owner's own slice price. Until the owner deploys it, `/spot` builds and seals orders in your browser and shows the exact `post()` calldata, and posting and filling are switched off with a message saying so.
+- **The sealed desk is live on Robinhood Chain.** `LethraSealedDesk` ([0xb7a3e4d25d144cacbe15fb601d6c99632a447d21](https://robinhoodchain.blockscout.com/address/0xb7a3e4d25d144cacbe15fb601d6c99632a447d21?tab=contract), deployed 2 Dec 2026, source verified on Blockscout) holds each order's cover in escrow; only the order's owner can take it back, and a fill always pays the owner at the owner's own slice price. `/spot` builds and seals orders in your browser, then posts them from your own wallet; counterparties fill from slice tickets.
 - **Planned and not built:** $LETHRA credits for reports that compare many order scenarios at once; automatic matching (today the order's owner hands slice tickets to counterparties).
 - **Nothing here claims** that any order is private beyond what is listed on `/docs`, that the contract is free of bugs, or that $LETHRA has any value. Not financial advice.
 
@@ -18,9 +18,9 @@ This repository is the working code behind https://lethra.xyz.
 
 | Path | What it is |
 |---|---|
-| `src/app/` | Pages (`/`, `/spot`, `/perps`, `/pools`, `/portfolio`, `/proof`, `/reserves`, `/docs`, `/token`, local-only `/deploy`) and API routes (`/api/swaps`, `/api/swap`, `/api/perps`, `/api/desk`, `/api/proof`, `/api/health`, `/api/chain`, `/api/rpc`). |
+| `src/app/` | Pages (`/`, `/spot`, `/perps`, `/pools`, `/portfolio`, `/proof`, `/reserves`, `/docs`, `/token`) and API routes (`/api/swaps`, `/api/swap`, `/api/perps`, `/api/desk`, `/api/proof`, `/api/health`, `/api/chain`, `/api/rpc`). |
 | `src/components/` | Interface components: the visibility table, the desk, the pools decoder, the perp view, the wallet dialog. |
-| `src/config/` | `brand.ts` (name, ticker, token address, links), `contracts.ts` (the desk address once deployed), `dex.ts` (Robinhood Chain addresses the site reads, each with how it was checked). |
+| `src/config/` | `brand.ts` (name, ticker, token address, links), `contracts.ts` (the desk address, block and creation transaction), `dex.ts` (Robinhood Chain addresses the site reads, each with how it was checked). |
 | `src/lib/` | `desk/` (slices, Merkle tree, terms hash, orders, tickets, visibility), `swap/` (calldata and log decoding, visibility, real fixtures), `perps/`, `server/` (chain and API readers), the RPC relay and rate limits. |
 | `contracts/` | `LethraSealedDesk.sol`, `LethraSliceMath.sol` and the Foundry tests (unit, hostile tokens, fuzz, invariants, fork). |
 | `scripts/` | `verify-deployment` and the contract artifact builder. |
@@ -48,7 +48,7 @@ The fork tests run only against a Robinhood Chain RPC: `forge test --match-contr
 
 ### What was checked for this snapshot
 
-1 Dec 2026 (UTC), Node.js 25, forge 1.5.1: typecheck exit 0; `npm test` 47 pass / 0 fail (slice and terms hashes equal the contract's forge vectors, reason bits parsed from the Solidity, order building and tickets, the swap decoder on 11 real Robinhood Chain swaps, the relay and rate limits); `next build` 27 routes; `forge test` 35 passed (29 unit and fuzz tests including fee-on-transfer, no-return, false-returning and re-entering tokens, 3 invariants, 1 hash-vector test, and 2 fork tests that return early without a fork), and the 2 fork tests run for real against Robinhood Chain with the real WETH and USDG contracts. A browser run on an anvil fork of Robinhood Chain (chain id 4663) posted, filled and cancelled a real order through the site. Not run here: a deployment on Robinhood Chain itself.
+1 Dec 2026 (UTC), Node.js 25, forge 1.5.1: typecheck exit 0; `npm test` 47 pass / 0 fail (slice and terms hashes equal the contract's forge vectors, reason bits parsed from the Solidity, order building and tickets, the swap decoder on 11 real Robinhood Chain swaps, the relay and rate limits); `next build` 27 routes; `forge test` 35 passed (29 unit and fuzz tests including fee-on-transfer, no-return, false-returning and re-entering tokens, 3 invariants, 1 hash-vector test, and 2 fork tests that return early without a fork), and the 2 fork tests run for real against Robinhood Chain with the real WETH and USDG contracts. A browser run on an anvil fork of Robinhood Chain (chain id 4663) posted, filled and cancelled a real order through the site. 2 Dec 2026: `LethraSealedDesk` deployed on Robinhood Chain (block 127983659); `npm run verify-deployment` printed MATCH (runtime and creation input equal this build byte for byte), the source is verified on Blockscout, `npm test` 51 pass / 0 fail and `next build` 26 routes after the local-only deploy page was removed.
 
 ## Look at the site
 
@@ -64,7 +64,7 @@ Open http://localhost:4950. Pools, Perps, Docs and the order builder on Spot wor
 
 | Contract | Address | Explorer |
 |---|---|---|
-| LethraSealedDesk | not deployed yet | — |
+| LethraSealedDesk | `0xb7a3e4d25d144cacbe15fb601d6c99632a447d21` (block 127983659, tx `0x638b69390b2589ad499e8beed53ad6f2a95a32ff9934c96304bd1e34675a873d`) | [Blockscout, verified](https://robinhoodchain.blockscout.com/address/0xb7a3e4d25d144cacbe15fb601d6c99632a447d21?tab=contract) |
 
 An order is posted as a Merkle root of its slices (padded to 8 leaves) and a hash of its terms, with a cover escrowed in the base and/or quote token. A fill reveals one slice; the contract checks the proof, the named counterparty, the slice's remaining amount, the cover, the expiry and that the order is open, then moves both sides in one transaction. `cancel` returns all remaining cover to the owner at any time. No owner, no admin, no fee, no pause, no upgrade; ERC-20 only; tokens that deliver less than asked are refused.
 
@@ -93,7 +93,7 @@ The site offers to add it when you connect.
 - Robinhood Chain JSON-RPC: transactions, receipts and Swap events (Uniswap V2, V3 and v4 shapes) of the last 600 blocks for the newest-swaps list, memoised for 45 seconds; one decoded transaction is kept for 10 minutes.
 - Routers decoded field by field: Uniswap V2 Router, SwapRouter02, two Universal Routers (addresses in `src/config/dex.ts`). For any other target the page says it cannot name the fields and shows what the logs moved.
 - The perp venue's public API (`api.rh.lighter.xyz`): market list (5 minutes), resting orders and recent trades (8 seconds). The host is fixed in code.
-- The desk's own events and state once it is deployed (`/api/desk`, 12 seconds). Blocks the RPC refused are listed as gaps.
+- The desk's own events and state (`/api/desk`, 12 seconds). Blocks the RPC refused are listed as gaps.
 - A number that could not be read is shown as "—".
 
 ## Token
@@ -114,7 +114,7 @@ $LETHRA is the Lethra token on Robinhood Chain. Contract address: announced on h
 | `STORE_KEY_PREFIX` | Key prefix in that store | short text, default `lethra:` |
 
 3. Check `/` (200), `/api/health` (`ok: true`), `/api/swaps` (a list) and `/api/proof` after the deploy.
-4. Contract: deploy `LethraSealedDesk` (no constructor arguments) from `/deploy` on localhost, paste the address, block and transaction into `src/config/contracts.ts`, then run `npm run verify-deployment`.
+4. Contract: to use your own desk, send the creation code from `src/lib/contracts/artifacts.json` (no constructor arguments) from your own wallet or with `forge create`, paste the address, block and transaction into `src/config/contracts.ts`, then run `npm run verify-deployment`.
 
 ## Contributing
 
